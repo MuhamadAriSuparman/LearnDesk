@@ -44,32 +44,48 @@ class KuisController extends Controller
         $rombel = Rombel::where('user_id', $userId)
             ->findOrFail($rombelId);
 
-        // Mengambil semua kuis milik guru.
+        // Mengubah status link yang sudah melewati 24 jam
+        KuisShare::where('rombel_id', $rombel->id)
+            ->where('aktif', true)
+            ->where(function ($query) {
+                $query->whereNull('dibagikan_at')
+                    ->orWhere(
+                        'dibagikan_at',
+                        '<=',
+                        now('Asia/Jakarta')->subHours(24)
+                    );
+            })
+            ->whereHas('kuis', function ($query) use ($userId) {
+                $query->where('user_id', $userId);
+            })
+            ->update(['aktif' => false]);
+
+        // Mengambil semua kuis milik guru
         $semuaKuis = Kuis::withCount('soals')
             ->where('user_id', $userId)
             ->orderByDesc('id')
             ->get();
 
-        // Mengambil kuis untuk rombel ini.
+        // Mengambil kuis untuk rombel ini
         $kuisRombel = $semuaKuis->where('rombel_id', $rombel->id);
 
-        // Hanya kuis biasa dari rombel ini yang bisa menjadi kuis asal.
+        // Mengambil kuis biasa untuk pilihan kuis asal remedial
         $kuisAsal = Kuis::where('user_id', $userId)
             ->where('rombel_id', $rombel->id)
             ->where('jenis', 'biasa')
             ->orderByDesc('id')
             ->get();
 
-        // Mengambil semua rombel milik guru.
+        // Mengambil semua rombel milik guru
         $rombels = Rombel::where('user_id', $userId)
             ->orderBy('nama_rombel')
             ->get();
 
-        // Mengambil riwayat Share khusus rombel ini.
+        // Mengambil riwayat Share
         $shares = KuisShare::with(['kuis', 'rombel'])
             ->where('rombel_id', $rombel->id)
-            ->whereHas('kuis', function ($q) use ($userId) {
-                $q->where('user_id', $userId);
+            ->whereHas('kuis', function ($query) use ($userId) {
+                $query->where('user_id', $userId);
             })
             ->orderByDesc('id')
             ->get();
@@ -496,9 +512,10 @@ class KuisController extends Controller
             'rombel_id.required' => 'Pilih rombel tujuan.',
         ]);
 
-        // Mengambil waktu saat guru menekan tombol Bagikan dalam zona WIB
+        // Mengambil waktu saat link dibagikan
         $waktuSekarang = now('Asia/Jakarta');
 
+        // Membuat link Share baru
         $share = KuisShare::create([
             'kuis_id' => $request->kuis_id,
             'rombel_id' => $request->rombel_id,
@@ -507,29 +524,15 @@ class KuisController extends Controller
             'dibagikan_at' => $waktuSekarang,
         ]);
 
-        return back()->with('success', 'Kuis berhasil dibagikan.')
-            ->with('link_baru', route('murid.kuis.pengerjaan', $share->token));
+        return back()
+            ->with('success', 'Kuis berhasil dibagikan.')
+            ->with(
+                'link_baru',
+                route('murid.kuis.pengerjaan', $share->token)
+            );
     }
 
-    // Mengaktifkan atau menonaktifkan pembagian kuis
-    public function toggleShare(Request $request, $id)
-    {
-        $userId = $this->guruId($request);
-
-        $share = KuisShare::whereHas('kuis', function ($q) use ($userId) {
-            $q->where('user_id', $userId);
-        })->findOrFail($id);
-
-        $share->update([
-            'aktif' => !$share->aktif,
-        ]);
-
-        return back()->with(
-            'success',
-            $share->aktif ? 'Link diaktifkan.' : 'Link dinonaktifkan.'
-        );
-    }
-
+   
     // Method lama untuk menjaga route template tidak error
     public function template()
     {

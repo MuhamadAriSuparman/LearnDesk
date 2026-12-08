@@ -73,12 +73,26 @@ class MuridController extends Controller
     }
 
     // Halaman daftar kuis murid
+    // Halaman daftar kuis murid
     public function kuis()
     {
         $user = Auth::user();
         $userId = $user->getAuthIdentifier();
 
-        // Mengambil kuis yang dibagikan ke rombel murid
+        // Mengubah status link yang sudah melewati 24 jam
+        KuisShare::where('rombel_id', $this->rombelId())
+            ->where('aktif', true)
+            ->where(function ($query) {
+                $query->whereNull('dibagikan_at')
+                    ->orWhere(
+                        'dibagikan_at',
+                        '<=',
+                        now('Asia/Jakarta')->subHours(24)
+                    );
+            })
+            ->update(['aktif' => false]);
+
+        // Mengambil kuis yang masih aktif untuk rombel murid
         $shares = KuisShare::with('kuis')
             ->where('rombel_id', $this->rombelId())
             ->where('aktif', true)
@@ -102,7 +116,6 @@ class MuridController extends Controller
             ->where('dibaca', false)
             ->update(['dibaca' => true]);
 
-        // Mengirim semua data ke halaman kuis
         return view('murid.kuis.index', compact(
             'shares',
             'pengerjaans',
@@ -487,16 +500,36 @@ class MuridController extends Controller
             return [null, 'Link kuis tidak valid.'];
         }
 
+        // Memeriksa apakah link sudah melewati 24 jam
+        if (
+            !$share->dibagikan_at ||
+            $share->dibagikan_at->copy()->addHours(24)->isPast()
+        ) {
+            if ($share->aktif) {
+                $share->update(['aktif' => false]);
+            }
+
+            return [
+                null,
+                'Link kuis sudah kedaluwarsa karena melewati 24 jam.'
+            ];
+        }
+
+        // Memeriksa status link
         if (!$share->aktif) {
-            return [null, 'Link kuis ini sudah dinonaktifkan oleh guru.'];
+            return [null, 'Link kuis sudah kedaluwarsa.'];
         }
 
         if (!$share->kuis) {
             return [null, 'Kuis sudah tidak tersedia.'];
         }
 
+        // Memeriksa rombel murid
         if ($this->rombelId() != $share->rombel_id) {
-            return [null, 'Kuis ini bukan untuk rombel kamu, akses ditolak.'];
+            return [
+                null,
+                'Kuis ini bukan untuk rombel kamu, akses ditolak.'
+            ];
         }
 
         return [$share, null];

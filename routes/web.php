@@ -84,7 +84,6 @@ Route::middleware(['IsLoggedIn:guru'])->prefix('guru')->group(function () {
     Route::get('/kuis/template', [KuisController::class, 'template'])->name('guru.kuis.template');
     Route::post('/kuis', [KuisController::class, 'store'])->name('guru.kuis.store');
     Route::post('/kuis/share', [KuisController::class, 'share'])->name('guru.kuis.share');
-    Route::patch('/kuis/share/{id}', [KuisController::class, 'toggleShare'])->name('guru.kuis.share.toggle');
     Route::get('/kuis/{rombel}/upload', [KuisController::class, 'upload'])->name('guru.kuis.upload');
     Route::delete('/kuis/{id}', [KuisController::class, 'destroy'])->name('guru.kuis.destroy');
 

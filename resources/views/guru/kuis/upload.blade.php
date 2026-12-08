@@ -26,21 +26,30 @@
         {{-- Link hasil Share terbaru --}}
         @if (session('link_baru'))
             <div class="alert alert-info rounded-4 shadow-sm">
-                <div class="fw-semibold mb-2">Link kuis siap dibagikan ke murid:</div>
+                <div class="fw-semibold mb-2">
+                    Link kuis siap dibagikan ke murid:
+                </div>
 
                 <div class="input-group">
                     <input type="text" class="form-control" id="linkBaru"
                         value="{{ session('link_baru') }}" readonly>
 
-                    <button type="button" class="btn btn-primary" onclick="salinLink('linkBaru')">
+                    <button type="button" class="btn btn-primary"
+                        onclick="salinLink('linkBaru')">
                         <i class="fa-regular fa-copy me-1"></i> Salin Link
                     </button>
                 </div>
+
+                <small class="text-secondary d-block mt-2">
+                    Link berlaku selama 24 jam sejak dibagikan.
+                </small>
             </div>
         @endif
 
         {{-- Form upload kuis --}}
-        <form action="{{ route('guru.kuis.store') }}" method="POST" enctype="multipart/form-data">
+        <form action="{{ route('guru.kuis.store') }}" method="POST"
+            enctype="multipart/form-data">
+
             @csrf
 
             <input type="hidden" name="rombel_id" value="{{ $rombel->id }}">
@@ -73,8 +82,10 @@
                         onchange="document.getElementById('namaFile').textContent = this.files[0] ? this.files[0].name : ''">
 
                     <div class="mb-3">
-                        <i class="fa-solid fa-file-pdf text-secondary me-2" style="font-size: 65px;"></i>
-                        <i class="fa-solid fa-file-word text-secondary" style="font-size: 65px;"></i>
+                        <i class="fa-solid fa-file-pdf text-secondary me-2"
+                            style="font-size: 65px;"></i>
+                        <i class="fa-solid fa-file-word text-secondary"
+                            style="font-size: 65px;"></i>
                     </div>
 
                     <p class="small text-secondary">
@@ -92,13 +103,15 @@
                         <div class="row g-2 mb-3">
 
                             <div class="col-8">
-                                <input type="text" name="judul" value="{{ old('judul') }}"
+                                <input type="text" name="judul"
+                                    value="{{ old('judul') }}"
                                     class="form-control rounded-pill"
                                     placeholder="Judul kuis" required>
                             </div>
 
                             <div class="col-4">
-                                <input type="number" name="durasi" value="{{ old('durasi') }}"
+                                <input type="number" name="durasi"
+                                    value="{{ old('durasi') }}"
                                     min="1" class="form-control rounded-pill"
                                     placeholder="Durasi (menit)">
                             </div>
@@ -126,9 +139,12 @@
                         </div>
 
                         {{-- Pilihan kuis asal untuk remedial --}}
-                        <div class="mb-3" id="pilihanKuisAsal" style="display: none;">
+                        <div class="mb-3" id="pilihanKuisAsal"
+                            style="display: none;">
 
-                            <label class="form-label fw-semibold">Pilih Kuis Asal</label>
+                            <label class="form-label fw-semibold">
+                                Pilih Kuis Asal
+                            </label>
 
                             <select name="kuis_asal_id" id="kuisAsal"
                                 class="form-select rounded-pill">
@@ -151,7 +167,9 @@
 
                         </div>
 
-                        <p class="text-center mb-2">Catatan/quote dalam pengerjaan kuis</p>
+                        <p class="text-center mb-2">
+                            Catatan/quote dalam pengerjaan kuis
+                        </p>
 
                         <textarea name="catatan" rows="4" maxlength="500"
                             class="form-control mb-3"
@@ -159,7 +177,8 @@
                             placeholder="Ketik disini......">{{ old('catatan') }}</textarea>
 
                         <div class="text-center">
-                            <button type="submit" class="btn btn-sm rounded-pill text-white px-4"
+                            <button type="submit"
+                                class="btn btn-sm rounded-pill text-white px-4"
                                 style="background-color: #7A4A12;">
                                 Kirim
                             </button>
@@ -173,7 +192,9 @@
         </form>
 
         {{-- Kuis pada rombel ini --}}
-        <h5 class="fw-bold mt-5 mb-3">Kuis {{ $rombel->nama_rombel }}</h5>
+        <h5 class="fw-bold mt-5 mb-3">
+            Kuis {{ $rombel->nama_rombel }}
+        </h5>
 
         <div class="list-group mb-4">
 
@@ -186,9 +207,13 @@
 
                         {{-- Penanda kuis biasa atau remedial --}}
                         @if ($kuis->jenis == 'remedial')
-                            <span class="badge bg-warning text-dark ms-1">Remedial</span>
+                            <span class="badge bg-warning text-dark ms-1">
+                                Remedial
+                            </span>
                         @else
-                            <span class="badge bg-secondary ms-1">Biasa</span>
+                            <span class="badge bg-secondary ms-1">
+                                Biasa
+                            </span>
                         @endif
 
                         <span class="text-secondary small ms-2">
@@ -199,10 +224,12 @@
 
                     <div class="d-flex gap-2">
 
-                        {{-- Tombol Share tetap dipertahankan --}}
-                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 btn-share"
+                        {{-- Tombol Share --}}
+                        <button type="button"
+                            class="btn btn-sm btn-primary rounded-pill px-3 btn-share"
                             data-kuis="{{ $kuis->id }}"
-                            data-bs-toggle="modal" data-bs-target="#modalShare">
+                            data-bs-toggle="modal"
+                            data-bs-target="#modalShare">
                             Share
                         </button>
 
@@ -213,7 +240,8 @@
                             @csrf
                             @method('DELETE')
 
-                            <button type="submit" class="btn btn-sm btn-danger rounded-pill px-3">
+                            <button type="submit"
+                                class="btn btn-sm btn-danger rounded-pill px-3">
                                 Hapus
                             </button>
 
@@ -254,38 +282,71 @@
 
                     @forelse ($shares as $share)
 
+                        @php
+                            // Memeriksa apakah link masih berlaku.
+                            $linkMasihAktif =
+                                $share->aktif &&
+                                $share->dibagikan_at &&
+                                $share->dibagikan_at->copy()
+                                    ->addHours(24)->isFuture();
+                        @endphp
+
                         <tr>
 
                             <td>{{ $share->kuis->judul }}</td>
 
                             <td>{{ $share->rombel->nama_rombel }}</td>
 
-                            <td>{{ $share->dibagikan_at->format('d/m/Y H:i') }}</td>
-
                             <td>
-                                <input type="hidden" id="link{{ $share->id }}"
-                                    value="{{ route('murid.kuis.pengerjaan', $share->token) }}">
-
-                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill"
-                                    onclick="salinLink('link{{ $share->id }}')">
-                                    <i class="fa-regular fa-copy me-1"></i> Salin Link
-                                </button>
+                                {{ $share->dibagikan_at
+                                    ? $share->dibagikan_at->format('d/m/Y H:i')
+                                    : '-' }}
                             </td>
 
+                            {{-- Link hanya bisa disalin jika masih aktif --}}
                             <td>
 
-                                <form action="{{ route('guru.kuis.share.toggle', $share->id) }}"
-                                    method="POST" class="m-0">
+                                @if ($linkMasihAktif)
 
-                                    @csrf
-                                    @method('PATCH')
+                                    <input type="hidden"
+                                        id="link{{ $share->id }}"
+                                        value="{{ route('murid.kuis.pengerjaan', $share->token) }}">
 
-                                    <button type="submit"
-                                        class="btn btn-sm rounded-pill {{ $share->aktif ? 'btn-success' : 'btn-secondary' }}">
-                                        {{ $share->aktif ? 'Aktif' : 'Nonaktif' }}
+                                    <button type="button"
+                                        class="btn btn-sm btn-outline-primary rounded-pill"
+                                        onclick="salinLink('link{{ $share->id }}')">
+
+                                        <i class="fa-regular fa-copy me-1"></i>
+                                        Salin Link
+
                                     </button>
 
-                                </form>
+                                @else
+
+                                    <span class="text-secondary small">
+                                        Link kedaluwarsa
+                                    </span>
+
+                                @endif
+
+                            </td>
+
+                            {{-- Status otomatis berdasarkan waktu --}}
+                            <td>
+
+                                @if ($linkMasihAktif)
+
+                                    <span class="badge rounded-pill bg-success">
+                                        Aktif
+                                    </span>
+
+                                @else
+
+                                    <span class="badge rounded-pill bg-secondary">
+                                        Kedaluwarsa
+                                    </span>
+
+                                @endif
 
                             </td>
 
@@ -312,7 +373,8 @@
     @include('partials.footer')
 
     {{-- Pop-up Share --}}
-    <div class="modal fade" id="modalShare" tabindex="-1" aria-hidden="true">
+    <div class="modal fade" id="modalShare" tabindex="-1"
+        aria-hidden="true">
 
         <div class="modal-dialog modal-dialog-centered">
 
@@ -350,10 +412,12 @@
 
                         <label class="form-label">Pilih rombel tujuan</label>
 
-                        <select name="rombel_id" class="form-select rounded-pill" required>
+                        <select name="rombel_id"
+                            class="form-select rounded-pill" required>
 
                             @foreach ($rombels as $r)
-                                <option value="{{ $r->id }}" @selected($r->id == $rombel->id)>
+                                <option value="{{ $r->id }}"
+                                    @selected($r->id == $rombel->id)>
                                     {{ $r->nama_rombel }}
                                 </option>
                             @endforeach
@@ -361,19 +425,22 @@
                         </select>
 
                         <p class="small text-secondary mt-3 mb-0">
-                            Setiap kali kamu menekan Bagikan, sistem membuat link baru yang berbeda.
+                            Setiap kali kamu menekan Bagikan, sistem membuat
+                            link baru yang berbeda dan berlaku selama 24 jam.
                         </p>
 
                     </div>
 
                     <div class="modal-footer border-0">
 
-                        <button type="button" class="btn btn-secondary rounded-pill px-4"
+                        <button type="button"
+                            class="btn btn-secondary rounded-pill px-4"
                             data-bs-dismiss="modal">
                             Batal
                         </button>
 
-                        <button type="submit" class="btn btn-primary rounded-pill px-4">
+                        <button type="submit"
+                            class="btn btn-primary rounded-pill px-4">
                             Bagikan
                         </button>
 
@@ -394,13 +461,16 @@
             role="status" aria-live="polite">
 
             <div class="d-flex">
+
                 <div class="toast-body">
                     Link berhasil disalin.
                 </div>
 
-                <button type="button" class="btn-close btn-close-white me-2 m-auto"
+                <button type="button"
+                    class="btn-close btn-close-white me-2 m-auto"
                     data-bs-dismiss="toast" aria-label="Tutup">
                 </button>
+
             </div>
 
         </div>
@@ -443,7 +513,9 @@
             var teks = input.value;
 
             function berhasil() {
-                bootstrap.Toast.getOrCreateInstance(document.getElementById('toastSalin')).show();
+                bootstrap.Toast.getOrCreateInstance(
+                    document.getElementById('toastSalin')
+                ).show();
             }
 
             if (navigator.clipboard && window.isSecureContext) {
