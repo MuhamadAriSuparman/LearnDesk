@@ -9,13 +9,14 @@ class Kuis extends Model
     protected $table = 'kuis';
 
     protected $fillable = [
-        'user_id',
-        'rombel_id',
-        'judul',
-        'durasi',
-        'catatan',
-        'jenis',
-        'kuis_asal_id',
+    'user_id',
+    'rombel_id',
+    'judul',
+    'durasi',
+    'catatan',
+    'jenis',
+    'kuis_asal_id',
+    'batas_pelanggaran',
     ];
 
     public function guru()

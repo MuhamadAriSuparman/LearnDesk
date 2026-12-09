@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('content')
@@ -70,6 +71,13 @@
 
                         <div class="fs-5">{{ $share->kuis->judul }}</div>
                         <div class="small">{{ $share->kuis->durasi }} menit</div>
+
+                        {{-- Menampilkan nilai milik murid yang login --}}
+                        @if ($p && $p->selesai_at)
+                            <div class="mt-2 fw-semibold text-success">
+                                Nilai Kamu: {{ $p->nilai ?? 0 }}
+                            </div>
+                        @endif
 
                     </div>
 

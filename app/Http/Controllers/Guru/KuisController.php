@@ -102,72 +102,79 @@ class KuisController extends Controller
 
 
     // Mengunggah dokumen PDF atau DOCX dan membuat soal
-    public function store(Request $request)
-    {
-        $userId = $this->guruId($request);
+    
+public function store(Request $request)
+{
+    $userId = $this->guruId($request);
 
-        $request->validate([
-            'rombel_id' => 'required|exists:rombels,id,user_id,' . $userId,
-            'judul' => 'required|string|max:255',
-            'durasi' => 'nullable|integer|min:1',
-            'catatan' => 'nullable|string|max:500',
-            'file' => 'required|file|mimes:pdf,docx|max:20480',
-        ], [
-            'file.required' => 'Dokumen soal wajib diunggah.',
-            'file.mimes' => 'File harus berformat PDF atau DOCX.',
-            'file.max' => 'Ukuran file maksimal 20 MB.',
+    $request->validate([
+        'rombel_id' => 'required|exists:rombels,id,user_id,' . $userId,
+        'judul' => 'required|string|max:255',
+        'durasi' => 'nullable|integer|min:1',
+        'catatan' => 'nullable|string|max:500',
+        'batas_pelanggaran' => 'required|integer|min:1|max:20',
+        'file' => 'required|file|mimes:pdf,docx|max:20480',
+    ], [
+        'file.required' => 'Dokumen soal wajib diunggah.',
+        'file.mimes' => 'File harus berformat PDF atau DOCX.',
+        'file.max' => 'Ukuran file maksimal 20 MB.',
+        'batas_pelanggaran.required' => 'Batas pelanggaran wajib diisi.',
+        'batas_pelanggaran.min' => 'Batas pelanggaran minimal 1 kali.',
+        'batas_pelanggaran.max' => 'Batas pelanggaran maksimal 20 kali.',
+    ]);
+
+    try {
+        // Membaca isi dokumen
+        $teks = $this->bacaDokumen($request->file('file'));
+
+        // Mengubah isi dokumen menjadi daftar soal
+        [$soals, $galat] = $this->bacaSoal($teks);
+
+    } catch (\Throwable $e) {
+        report($e);
+
+        return back()->withInput()->with(
+            'error',
+            'Dokumen tidak dapat dibaca. Pastikan file PDF atau DOCX valid dan berisi teks.'
+        );
+    }
+
+    // Memeriksa kesalahan pada soal
+    if (count($galat) > 0) {
+        return back()->withInput()->with('galat_soal', $galat);
+    }
+
+    if (count($soals) == 0) {
+        return back()->withInput()->with(
+            'error',
+            'Tidak ditemukan soal dalam dokumen. Periksa format dokumen.'
+        );
+    }
+
+    // Menyimpan kuis dan soal dalam satu transaksi
+    DB::transaction(function () use ($request, $soals, $userId) {
+
+        $kuis = Kuis::create([
+            'user_id' => $userId,
+            'rombel_id' => $request->rombel_id,
+            'judul' => $request->judul,
+            'durasi' => $request->durasi,
+            'catatan' => $request->catatan,
+            'batas_pelanggaran' => $request->batas_pelanggaran,
         ]);
 
-        try {
-            // Membaca isi dokumen
-            $teks = $this->bacaDokumen($request->file('file'));
+        // Menyimpan setiap soal beserta kunci jawabannya
+        foreach ($soals as $soal) {
+            $soal['kuis_id'] = $kuis->id;
 
-            // Mengubah isi dokumen menjadi daftar soal
-            [$soals, $galat] = $this->bacaSoal($teks);
-
-        } catch (\Throwable $e) {
-            report($e);
-
-            return back()->withInput()->with(
-                'error',
-                'Dokumen tidak dapat dibaca. Pastikan file PDF atau DOCX valid dan berisi teks.'
-            );
+            Soal::create($soal);
         }
+    });
 
-        // Memeriksa kesalahan pada soal
-        if (count($galat) > 0) {
-            return back()->withInput()->with('galat_soal', $galat);
-        }
+    return redirect()->route('guru.kuis.upload', $request->rombel_id)
+        ->with('success', 'Kuis berhasil dibuat dengan ' . count($soals) . ' soal.');
+}
 
-        if (count($soals) == 0) {
-            return back()->withInput()->with(
-                'error',
-                'Tidak ditemukan soal dalam dokumen. Periksa format dokumen.'
-            );
-        }
-
-        // Menyimpan kuis dan soal dalam satu transaksi
-        DB::transaction(function () use ($request, $soals, $userId) {
-
-            $kuis = Kuis::create([
-                'user_id' => $userId,
-                'rombel_id' => $request->rombel_id,
-                'judul' => $request->judul,
-                'durasi' => $request->durasi,
-                'catatan' => $request->catatan,
-            ]);
-
-            // Menyimpan setiap soal beserta kunci jawabannya
-            foreach ($soals as $soal) {
-                $soal['kuis_id'] = $kuis->id;
-
-                Soal::create($soal);
-            }
-        });
-
-        return redirect()->route('guru.kuis.upload', $request->rombel_id)
-            ->with('success', 'Kuis berhasil dibuat dengan ' . count($soals) . ' soal.');
-    }
 
     // Membaca dokumen PDF atau DOCX
     private function bacaDokumen($file)

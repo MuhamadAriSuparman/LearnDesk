@@ -5,8 +5,10 @@ namespace App\Exports;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithStyles;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class RekapNilaiExport implements FromCollection, WithHeadings
+class RekapNilaiExport implements FromCollection, WithHeadings, WithStyles
 {
     private $rombel;
 
@@ -28,7 +30,6 @@ class RekapNilaiExport implements FromCollection, WithHeadings
                 $baris['nama'],
                 $baris['nis'],
                 $baris['kuis'],
-                // Dijadikan teks supaya angka 0 tidak hilang (Excel menganggap 0 kosong)
                 $baris['nilai'] === null ? '-' : (string) $baris['nilai'],
                 (string) $baris['pelanggaran'],
                 $baris['status'],
@@ -41,4 +42,19 @@ class RekapNilaiExport implements FromCollection, WithHeadings
     {
         return ['No', 'Nama Murid', 'NIS', 'Kuis', 'Nilai', 'Jumlah Pelanggaran', 'Status'];
     }
+
+    // Memberikan border pada seluruh sel
+  public function styles(Worksheet $sheet): array
+{
+    return [
+        'A1:G' . $sheet->getHighestRow() => [
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => \PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN,
+                    'color' => ['rgb' => '000000'],
+                ],
+            ],
+        ],
+    ];
+}
 }

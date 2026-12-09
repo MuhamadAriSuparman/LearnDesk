@@ -118,6 +118,27 @@
 
                         </div>
 
+                        {{-- Batas pelanggaran --}}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Batas Pelanggaran
+                            </label>
+
+                            <input type="number"
+                                name="batas_pelanggaran"
+                                value="{{ old('batas_pelanggaran', 3) }}"
+                                min="1"
+                                max="20"
+                                class="form-control rounded-pill"
+                                placeholder="Contoh: 3"
+                                required>
+
+                            <small class="text-secondary">
+                                Kuis akan otomatis dikumpulkan jika murid
+                                mencapai batas pelanggaran.
+                            </small>
+                        </div>
+
                         {{-- Pilihan jenis kuis --}}
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Jenis Kuis</label>

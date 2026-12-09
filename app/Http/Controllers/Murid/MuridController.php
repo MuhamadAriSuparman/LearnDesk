@@ -258,47 +258,65 @@ class MuridController extends Controller
         ]);
     }
 
-    // Mencatat pelanggaran siswa
-    public function pelanggaran(Request $request, $token)
-    {
-        // Memastikan murid sudah memasukkan link
-        if (!$this->sudahMasukkanLink($token)) {
-            return response()->json([
-                'pesan' => 'Masukkan link kuis dari guru terlebih dahulu.',
-            ], 403);
-        }
-
-        [$share, $pesan] = $this->cekAkses($token);
-
-        if ($pesan) {
-            return response()->json(['pesan' => $pesan], 403);
-        }
-
-        $request->validate([
-            'jenis' => 'required|in:keluar_fullscreen,pindah_tab',
-        ]);
-
-        $pengerjaan = PengerjaanKuis::where('kuis_share_id', $share->id)
-            ->where('user_id', Auth::id())
-            ->whereNull('selesai_at')
-            ->first();
-
-        if (!$pengerjaan) {
-            return response()->json([
-                'pesan' => 'Pengerjaan tidak ditemukan.',
-            ], 404);
-        }
-
-        Pelanggaran::create([
-            'pengerjaan_kuis_id' => $pengerjaan->id,
-            'jenis' => $request->jenis,
-        ]);
-
+   
+// Mencatat pelanggaran siswa dan memeriksa batas pelanggaran
+public function pelanggaran(Request $request, $token)
+{
+    // Memastikan murid sudah memasukkan link
+    if (!$this->sudahMasukkanLink($token)) {
         return response()->json([
-            'ok' => true,
-            'jumlah' => $pengerjaan->fresh()->jumlah_pelanggaran,
-        ]);
+            'pesan' => 'Masukkan link kuis dari guru terlebih dahulu.',
+        ], 403);
     }
+
+    [$share, $pesan] = $this->cekAkses($token);
+
+    if ($pesan) {
+        return response()->json(['pesan' => $pesan], 403);
+    }
+
+    $request->validate([
+        'jenis' => 'required|in:keluar_fullscreen,pindah_tab',
+    ]);
+
+    // Mengambil pengerjaan kuis milik murid yang belum selesai
+    $pengerjaan = PengerjaanKuis::where('kuis_share_id', $share->id)
+        ->where('user_id', Auth::id())
+        ->whereNull('selesai_at')
+        ->first();
+
+    if (!$pengerjaan) {
+        return response()->json([
+            'pesan' => 'Pengerjaan tidak ditemukan atau sudah selesai.',
+        ], 404);
+    }
+
+    // Mencatat pelanggaran
+    Pelanggaran::create([
+        'pengerjaan_kuis_id' => $pengerjaan->id,
+        'jenis' => $request->jenis,
+    ]);
+
+    // Mengambil jumlah pelanggaran terbaru
+    $pengerjaan->refresh();
+
+    // Mengambil batas pelanggaran yang ditentukan guru
+    $batasPelanggaran = (int) $share->kuis->batas_pelanggaran;
+
+    // Memeriksa apakah jumlah pelanggaran sudah mencapai batas
+    $harusKumpulkan = $pengerjaan->jumlah_pelanggaran >= $batasPelanggaran;
+
+    return response()->json([
+        'ok' => true,
+        'jumlah' => $pengerjaan->jumlah_pelanggaran,
+        'batas' => $batasPelanggaran,
+        'harus_kumpulkan' => $harusKumpulkan,
+        'pesan' => $harusKumpulkan
+            ? 'Batas pelanggaran tercapai. Kuis harus dikumpulkan.'
+            : 'Pelanggaran berhasil dicatat.',
+    ]);
+}
+
 
     // Mengumpulkan kuis dan memeriksa jawaban siswa
     public function selesai(Request $request, $token)
